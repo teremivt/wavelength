@@ -38,17 +38,18 @@ button.primary{background:var(--teal);color:#fff}
 button.primary:active{background:var(--teal-d)}
 button.warm{background:var(--orange);color:#fff}
 button.ghost{background:transparent;border:2px solid var(--line)}
+button.danger{background:transparent;border:2px solid var(--red);color:var(--red)}
 button.big{width:100%;font-size:17px;padding:14px}
+.info{display:none;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700;margin-top:10px;line-height:1.5}
+.info.show{display:block}
+.confirmBox{border:2px solid var(--red);border-radius:14px;padding:12px;margin-top:10px}
+.confirmBox p{margin:0 0 10px;font-weight:800;line-height:1.5}
 input[type=text]{font:inherit;width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-height:48px}
 input[type=text]:focus{outline:none;border-color:var(--teal)}
 label.fld{display:block;font-size:13px;font-weight:800;color:var(--sub);margin:0 0 6px}
-.tabs{display:flex;background:var(--chip);border-radius:14px;padding:4px;margin-bottom:14px}
-.tabs button{flex:1;background:transparent;border-radius:10px;color:var(--sub)}
-.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .err{display:none;background:#fde8e8;color:#a11;border:1px solid #f3b8b8;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700;margin-top:10px;line-height:1.5}
 @media (prefers-color-scheme: dark){.err{background:#3d1a1a;color:#ffb4b4;border-color:#6e2b2b}}
 .err.show{display:block}
-.roomCode{font-size:42px;font-weight:800;letter-spacing:.28em;text-align:center;margin:2px 0 2px;text-indent:.28em}
 .center{text-align:center}
 .sub{color:var(--sub);font-size:13px;line-height:1.6}
 details.rules summary{font-weight:800;cursor:pointer;padding:6px 0;min-height:36px}
@@ -128,27 +129,24 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 <!-- ===== ホーム ===== -->
 <section id="scrHome">
   <h1>ウェーブ<span class="wave">レングス</span></h1>
-  <p class="lead">出題者のヒントひとつで、隠れたターゲットの位置を当てるパーティーゲーム。知り合いと部屋コードでつながって遊べるよ。</p>
+  <p class="lead">出題者のヒントひとつで、隠れたターゲットの位置を当てるパーティーゲーム。部屋は1つだけ。最初に入った人が部屋主になって、後から入った人は自動で同じ部屋に入るよ。</p>
   <div class="card">
     <label class="fld" for="nameInput">あなたの名前</label>
-    <input type="text" id="nameInput" maxlength="12" placeholder="例：てれみ" autocomplete="off">
+    <input type="text" id="nameInput" maxlength="12" placeholder="名前を入れてね" autocomplete="off">
+    <div style="height:12px"></div>
+    <button id="enterBtn" class="primary big">入室する</button>
+    <p class="sub center" style="margin:8px 0 0">コード入力はなし。名前を入れて押すだけ。</p>
+    <div class="err" id="enterErr"></div>
     <div style="height:14px"></div>
-    <div class="tabs" role="tablist">
-      <button id="tabJoin" role="tab" aria-selected="true">招待コードで入る</button>
-      <button id="tabCreate" role="tab" aria-selected="false">部屋を作る</button>
+    <button id="destroyBtn" class="danger big">部屋を壊す</button>
+    <div class="confirmBox hidden" id="destroyConfirm">
+      <p>本当に部屋を壊す？<br><span class="sub">部屋にいる全員が最初の画面に戻るよ。</span></p>
+      <div class="row">
+        <button id="destroyYesBtn" class="danger">壊す</button>
+        <button id="destroyNoBtn" class="ghost">やめる</button>
+      </div>
     </div>
-    <div id="joinPane">
-      <label class="fld" for="joinCode">招待コード（部屋コード）</label>
-      <input type="text" id="joinCode" maxlength="12" placeholder="例：ABC234" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.2em;font-weight:800">
-      <div style="height:10px"></div>
-      <button id="joinBtn" class="primary big">部屋に入る</button>
-      <div class="err" id="joinErr"></div>
-    </div>
-    <div id="createPane" class="hidden">
-      <p class="sub" style="margin-top:0">部屋を作ると招待コードが出るよ。友達にコードを伝えて、みんな入ったらスタート。</p>
-      <button id="createBtn" class="primary big">部屋を作る</button>
-      <div class="err" id="createErr"></div>
-    </div>
+    <div class="info" id="destroyMsg"></div>
   </div>
   <div class="card">
     <button id="practiceBtn" class="warm big">ひとりで練習する</button>
@@ -164,8 +162,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
           <li>出題者のチームは相談して<b>赤い針</b>をターゲットがありそうな位置に合わせ、確定する。出題者はヒントのあと喋れない（チャットも止まる）。</li>
           <li>相手チームは、ターゲットの中央が針の<b>左か右か</b>を予想。当たれば1点（ただし出題者チームが4点を取ったら無効）。</li>
           <li>公開して得点：針が中央の帯なら<b>4点</b>、その両側<b>3点</b>、さらに外側<b>2点</b>、範囲外は0点。</li>
-          <li><b>追いつきルール</b>：4点を取ってもまだ負けているチームは、すぐもう1ターン遊べる。</li>
-          <li><b>サドンデス</b>：同じラウンドで両チームとも10点以上に到達したら、その場で勝敗を決めず、2ラウンド追加する（各チーム1回ずつ出題）。終了時点で得点が高いチームの勝ち。同点のままなら引き分けで終了し、それ以降の追加ラウンドはない。</li>
+          <li><b>追いつきルール</b>：4点を取ってもまだ相手チームに負けている場合は、攻守（出題チーム）は交代せず、同じチームがすぐもう1ターン遊べる。そのとき親番（出題者）だけ同じチームの次の人に交代する（チームが1人の場合はそのまま同じ人）。</li>
+          <li><b>サドンデス</b>：同じラウンドで両チームとも10点以上に到達したら、その場で勝敗を決めず、2ラウンド追加する（各チーム1回ずつ出題、追いつきルールは無効）。終了時点で得点が高いチームの勝ち。同点のままなら引き分けで終了し、それ以降の追加ラウンドはない。</li>
           <li><b>協力モード（2〜5人向け・簡易版）</b>：全員で1チーム。出題者を交代しながら7枚のカードで合計点を競う。中央命中は3点＋カード1枚追加。得点の帯は簡易版（3/2/1点）。</li>
           <li>ヒントのコツ：数字や「左／右」は言わない。実在するもの・みんなが思い浮かべられるものが良いヒント。</li>
         </ul>
@@ -175,17 +173,16 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
   </div>
   <footer class="foot">
     <p>テレみゲームアリーナ｜<a href="https://teremivt.github.io/" target="_blank" rel="noopener noreferrer">https://teremivt.github.io/</a></p>
-    <p>最終更新：12月30日 0:24</p>
+    <p>最終更新：12月30日 14:55</p>
   </footer>
 </section>
 
 <!-- ===== ロビー ===== -->
 <section id="scrLobby" class="hidden">
   <div class="card center">
-    <div class="sub" style="font-weight:800">招待コード（部屋コード）</div>
-    <div class="roomCode" id="lobbyCode">------</div>
-    <button id="copyBtn" class="ghost">コードをコピー</button>
-    <p class="sub" id="lobbyCount"></p>
+    <div style="font-size:24px;font-weight:800">みんなの部屋</div>
+    <p class="sub" id="lobbyCount" style="margin:6px 0 0"></p>
+    <p class="sub" style="margin:4px 0 0">友達は名前を入れて「入室する」を押すだけで入れるよ。</p>
   </div>
   <div class="card" id="modeCard">
     <label class="fld">モード（部屋主が選ぶ）</label>
@@ -383,9 +380,12 @@ var WL = (function(){
       return members[idx%members.length];
     }
 
-    function beginRound(){
+    /* catchUpFromId が渡されたら追いつきターン：turnTeam は変えず、
+       親番だけその人の次のチームメイトへ回す（1人チームなら同じ人） */
+    function beginRound(catchUpFromId){
       var members = S.mode==="coop" ? S.players.slice() : teamMembers(S.turnTeam);
-      var last = S.mode==="coop" ? S.lastPsychic : S.lastPsychicByTeam[S.turnTeam];
+      var last = S.mode==="coop" ? S.lastPsychic
+               : (catchUpFromId || S.lastPsychicByTeam[S.turnTeam]);
       var psy = pickPsychic(members, last);
       S.psychicId = psy ? psy.id : null;
       if(S.mode==="coop") S.lastPsychic = S.psychicId;
@@ -419,9 +419,6 @@ var WL = (function(){
       var bonus = coop && pts===3;
       if(bonus) S.roundsLeft += 1;
       var wasSudden = !coop && !!S.suddenDeath;
-      /* サドンデス中は各チーム1回ずつで固定（追いつきルールで増やさない） */
-      var catchUp = !coop && !wasSudden && pts===4 && S.scores[S.turnTeam] < S.scores[1-S.turnTeam];
-      S.catchUp = catchUp;
       S.gameOver = false; S.winner = null; S.draw = false;
       var suddenStart = false;
       if(!coop){
@@ -446,6 +443,12 @@ var WL = (function(){
       } else if(S.roundsLeft <= 0){
         S.gameOver = true;
       }
+      /* 追いつき：4点を取ってもまだ相手に負けていて、勝敗もサドンデス開始も
+         決まっていないときだけ。次ターンは攻守を交代せず親番だけ代える。
+         サドンデス中・サドンデス開始時・ゲーム終了時は無効。 */
+      var catchUp = !coop && !wasSudden && !suddenStart && !S.gameOver
+        && pts===4 && S.scores[S.turnTeam] < S.scores[1-S.turnTeam];
+      S.catchUp = catchUp;
       S.lastResult = {
         target:target, needle:S.needle, pts:pts,
         lrGuess:S.lrGuess, lrCorrect:lrCorrect, lrPts:lrPts,
@@ -483,10 +486,10 @@ var WL = (function(){
     }
 
     var engine = {
-      init: function(code, hostId, hostName){
+      init: function(hostId, hostName, hostClientId){
         S = {
-          code:code, phase:"lobby", mode:"versus",
-          players:[{id:hostId, name:hostName, team:0, host:true, connected:true}],
+          phase:"lobby", mode:"versus",
+          players:[{id:hostId, clientId:hostClientId||null, name:hostName, team:0, host:true, connected:true}],
           scores:[0,0], coopScore:0, roundsLeft:7, roundsPlayed:0,
           round:0, turnTeam:0, psychicId:null,
           lastPsychic:null, lastPsychicByTeam:[null,null],
@@ -496,15 +499,29 @@ var WL = (function(){
           chat:[]
         };
         secret = null; deck = [];
-        sysChat(hostName+" が部屋を作った。招待コードを友達に伝えてね。");
+        sysChat(hostName+" が部屋を作った。友達は名前を入れて「入室する」を押すだけだよ。");
         return S;
       },
       state: function(){ return S; },
-      addPlayer: function(id, name){
+      /* clientId が切断中の既存プレイヤーと一致したら、その席に復帰させる（重複を作らない） */
+      addPlayer: function(id, name, clientId){
         var exist = player(id);
         if(exist){ exist.connected = true; return exist; }
+        if(clientId){
+          var back = S.players.filter(function(p){return p.clientId===clientId;})[0];
+          if(back){
+            var oldId = back.id;
+            back.id = id; back.name = name; back.connected = true;
+            if(S.psychicId===oldId) S.psychicId = id;
+            if(S.lastPsychic===oldId) S.lastPsychic = id;
+            S.lastPsychicByTeam = S.lastPsychicByTeam.map(function(x){return x===oldId?id:x;});
+            if(S.lastResult && S.lastResult.psychicId===oldId) S.lastResult.psychicId = id;
+            sysChat(name+" が戻ってきたよ。");
+            return back;
+          }
+        }
         var a = teamMembers(0).length, b = teamMembers(1).length;
-        var p = { id:id, name:name, team:(a<=b?0:1), host:false, connected:true };
+        var p = { id:id, clientId:clientId||null, name:name, team:(a<=b?0:1), host:false, connected:true };
         S.players.push(p);
         sysChat(name+" が入ったよ。");
         return p;
@@ -600,9 +617,20 @@ var WL = (function(){
               else sysChat(TEAM_NAMES[S.winner]+" の勝ち！");
             } else {
               S.round += 1;
-              if(S.mode!=="coop" && !S.catchUp) S.turnTeam = 1 - S.turnTeam;
-              if(S.catchUp) sysChat("追いつきルール！"+TEAM_NAMES[S.turnTeam]+" がもう1ターン。");
-              fx.secret = beginRound();
+              if(S.mode!=="coop" && S.catchUp){
+                /* 追いつき：攻守（出題チーム）は交代しない。
+                   親番だけ同じチームの次の人へ（1人チームなら同じ人）。 */
+                var prevPsychicId = S.psychicId;
+                fx.secret = beginRound(prevPsychicId);
+                var nextPsy = player(S.psychicId);
+                sysChat("追いつきルール！攻守は交代せず、"+TEAM_NAMES[S.turnTeam]+" がもう1ターン。親番は"+
+                  (nextPsy && nextPsy.id!==prevPsychicId
+                    ? nextPsy.name+" に交代。"
+                    : "そのまま"+(nextPsy ? nextPsy.name : "")+"。"));
+              } else {
+                if(S.mode!=="coop") S.turnTeam = 1 - S.turnTeam;
+                fx.secret = beginRound();
+              }
             }
             fx.broadcast = true; break;
           case "restartRound":
@@ -645,44 +673,50 @@ var WL = (function(){
 <script>
 /* ===== 画面・通信 ===== */
 var $ = function(id){ return document.getElementById(id); };
-var PREFIX = "ueburengusu-";
-var CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+/* 部屋はこのゲームに1つだけ。固定IDを持てた人が部屋主（ホスト）、
+   持てなかった人はその部屋へ自動でゲスト参加する。 */
+var ROOM_ID = "nanba-ueburengusu-room-v1";
+var MAX_PLAYERS = 12;
 
 var S = null;            /* 公開状態（ホストもゲストもこれから描画） */
-var myId = null, myName = "", isHost = false, roomCode = "";
+var myId = null, myName = "", isHost = false;
 var engine = null;       /* ホストだけ */
 var peer = null, conns = {}, hostConn = null;
 var mySecret = null;     /* 自分が出題者のときだけ {target, options, redrawUsed} */
-var joining = false, creating = false, practiceMode = false;
+var entering = false, destroying = false, practiceMode = false, leaving = false;
+/* 重複入室の監視（ホストだけが持つ）: clientId -> peerId、接続ごとの最終応答 */
+var clientRegistry = {}, lastSeen = {}, pendingChallenges = {}, sweepTimer = null;
 var selectedCard = 0, dragging = false, lastNeedleSent = 0, needleTimer = null;
 var confirmArmed = {};   /* 二度押し確認 */
 
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
-/* ===== 名前ガード =====
-   名前欄は空欄スタート（自動入力・保存は一切しない）。
-   本名らしく見える表示（漢字の姓＋名の形式）は「テレみ」に置換して表示する。 */
-var FULLNAME_LIKE = /^[一-龥々]{1,4}[\s　][一-龥々]{1,4}$/;
-function guardName(name){
-  var n = String(name == null ? "" : name).replace(/\s+/g," ").trim();
-  if (!n) return n;
-  if (FULLNAME_LIKE.test(n)) return "テレみ";
-  return n;
-}
-
 function showErr(id,msg){ var e=$(id); if(!e) return; e.textContent=msg||""; e.className="err"+(msg?" show":""); }
 function me(){ return S ? S.players.filter(function(p){return p.id===myId;})[0] : null; }
 function playerName(id){
   var p = S ? S.players.filter(function(x){return x.id===id;})[0] : null;
   return p ? p.name : "？";
 }
-function normalizeCode(raw){ return String(raw||"").toUpperCase().replace(/[\s\-]/g,""); }
-function makeCode(){
-  var c=""; for(var i=0;i<6;i++) c += CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)];
-  return c;
+function normalizeName(raw){ return String(raw||"").trim().replace(/\s+/g," ").toLowerCase(); }
+/* 端末固有ID。同じ端末・同じブラウザの2タブ目は同じIDになるので、
+   ホスト側で「同じ人が2人」を検出できる。 */
+var fallbackClientId = null;
+function getClientId(){
+  try{
+    var saved = localStorage.getItem("ueburengusu-client-id");
+    if(saved) return saved;
+    var id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+      : "c-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12);
+    localStorage.setItem("ueburengusu-client-id", id);
+    return id;
+  }catch(e){
+    if(!fallbackClientId)
+      fallbackClientId = "c-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12);
+    return fallbackClientId;
+  }
 }
 function getName(){
-  var n = guardName($("nameInput").value.trim().slice(0,12));
+  var n = $("nameInput").value.trim().slice(0,12);
   if(!n){ n = "プレイヤー"+Math.floor(10+Math.random()*90); $("nameInput").value = n; }
   return n;
 }
@@ -797,7 +831,10 @@ function applyEffects(fx){
   render();
 }
 function broadcastState(){
-  var msg = {type:"state", state:engine.state()};
+  /* clientId は重複監視用にホストだけが持つ。ゲストへは送らない */
+  var pub = JSON.parse(JSON.stringify(engine.state()));
+  pub.players.forEach(function(p){ delete p.clientId; });
+  var msg = {type:"state", state:pub};
   Object.keys(conns).forEach(function(id){
     if(conns[id] && conns[id].open){ try{ conns[id].send(msg); }catch(e){} }
   });
@@ -821,7 +858,10 @@ function pushNeedle(v){
 dial.onDrag = pushNeedle;
 $("needleSlider").addEventListener("input", function(e){ pushNeedle(Number(e.target.value)); });
 
-/* ---------- 部屋を作る / 入る ---------- */
+/* ---------- 入室（部屋は1つだけ） ----------
+   固定IDを取れた人が部屋主（ホスト）。取れなかった人は、その部屋へ
+   自動でゲスト参加する。部屋主が抜けたら部屋は解散し、次に入った人が
+   新しい部屋主になる。 */
 function peerReady(errId){
   if(typeof Peer==="undefined"){
     showErr(errId,"通信ライブラリを読み込めなかったよ。ネット接続を確認して再読み込みしてね。");
@@ -829,146 +869,437 @@ function peerReady(errId){
   }
   return true;
 }
+function setEnterBusy(busy){
+  $("enterBtn").disabled = busy;
+  $("enterBtn").textContent = busy ? "つないでる…" : "入室する";
+  $("destroyBtn").disabled = busy || destroying;
+}
 function cleanupPeer(){
+  if(sweepTimer){ clearInterval(sweepTimer); sweepTimer = null; }
+  Object.keys(pendingChallenges).forEach(function(k){ /* タイマーは各所で解除済み */ delete pendingChallenges[k]; });
   if(peer){ try{ peer.destroy(); }catch(e){} }
   peer=null; conns={}; hostConn=null; engine=null; S=null; mySecret=null;
-  isHost=false; joining=false; creating=false; confirmArmed={};
+  isHost=false; entering=false; confirmArmed={};
+  clientRegistry={}; lastSeen={};
 }
 function backHome(msg){
+  leaving = true;
   cleanupPeer();
   practiceMode = false;
   render();
-  if(msg) showGlobalErr(msg);
+  if(msg) showErr("enterErr", msg);
 }
-
-$("createBtn").addEventListener("click", function(){
-  if(creating) return;
-  showErr("createErr","");
-  if(!peerReady("createErr")) return;
-  myName = getName();
-  creating = true;
-  $("createBtn").disabled = true;
-  $("createBtn").textContent = "部屋を作ってる…";
-  tryCreate(0);
-});
-function tryCreate(attempt){
-  var code = makeCode();
-  peer = new Peer(PREFIX+code);
-  peer.on("open", function(id){
-    creating = false;
-    $("createBtn").disabled = false;
-    $("createBtn").textContent = "部屋を作る";
-    isHost = true; myId = id; roomCode = code;
-    engine = WL.createEngine();
-    S = engine.init(code, id, myName);
-    render();
-  });
-  peer.on("connection", function(conn){
-    conn.on("data", function(d){
-      if(!d) return;
-      if(d.type==="join"){
-        var name = guardName(String(d.name||"ゲスト").slice(0,12));
-        conns[conn.peer] = conn;
-        engine.addPlayer(conn.peer, name);
-        conn.send({type:"welcome", code:roomCode});
-        broadcastState();
-        var sec = engine.secretFor(conn.peer);
-        if(sec) conn.send({type:"secret", data:sec.data});
-        S = engine.state(); render();
-      } else if(d.type==="action"){
-        applyEffects(engine.handle(conn.peer, d.action));
-      }
-    });
-    conn.on("close", function(){
-      delete conns[conn.peer];
-      if(engine){ engine.removePlayer(conn.peer); broadcastState(); S=engine.state(); render(); }
-    });
-    conn.on("error", function(){});
-  });
-  peer.on("disconnected", function(){ try{ peer.reconnect(); }catch(e){} });
-  peer.on("error", function(err){
-    if(err.type==="unavailable-id" && attempt<5){
-      try{ peer.destroy(); }catch(e){}
-      tryCreate(attempt+1); return;
+/* 部屋主が部屋を解散する。全員に通知してから自分もトップへ */
+var dissolving = false;
+function dissolveRoom(myMsg, guestMsg){
+  if(!isHost){ backHome(myMsg); return; }
+  if(dissolving) return;
+  dissolving = true;
+  leaving = true;
+  Object.keys(conns).forEach(function(id){
+    if(conns[id] && conns[id].open){
+      try{ conns[id].send({type:"dissolved", msg:guestMsg || "部屋が解散したよ。最初の画面に戻ったよ。"}); }catch(e){}
     }
-    creating = false;
-    $("createBtn").disabled = false;
-    $("createBtn").textContent = "部屋を作る";
-    try{ peer.destroy(); }catch(e){}
-    peer = null;
-    showErr("createErr","部屋を作れなかったよ（"+err.type+"）。もう一度試してね。");
   });
+  setTimeout(function(){
+    dissolving = false;
+    cleanupPeer();
+    practiceMode = false;
+    render();
+    if(myMsg) showErr("enterErr", myMsg);
+  }, 350);
+}
+function leaveRoom(){
+  if(isHost) dissolveRoom("部屋を解散したよ。次に入った人が新しい部屋主になるよ。",
+                          "部屋主が退出したので部屋は解散したよ。");
+  else{
+    if(hostConn){ try{ hostConn.close(); }catch(e){} }
+    backHome("");
+  }
 }
 
-$("joinBtn").addEventListener("click", function(){
-  if(joining) return;
-  showErr("joinErr","");
-  var code = normalizeCode($("joinCode").value);
-  if(code.length!==6){ showErr("joinErr","招待コードは6文字だよ。友達に確認してね。"); return; }
-  if(!peerReady("joinErr")) return;
+$("enterBtn").addEventListener("click", function(){
+  if(entering || destroying || S) return;
+  showErr("enterErr","");
+  $("destroyMsg").className = "info";
+  $("destroyConfirm").classList.add("hidden");
+  if(!peerReady("enterErr")) return;
   myName = getName();
-  joining = true;
-  $("joinBtn").disabled = true;
-  $("joinBtn").textContent = "つないでる…";
-  var myPeer = new Peer();
-  peer = myPeer;
+  entering = true;
+  leaving = false;
+  setEnterBusy(true);
+  attemptEnter(0);
+});
+$("nameInput").addEventListener("keydown", function(e){ if(e.key==="Enter") $("enterBtn").click(); });
+
+function failEnter(msg){
+  leaving = true;
+  cleanupPeer();
+  setEnterBusy(false);
+  render();
+  showErr("enterErr", msg);
+}
+/* まず固定ID＝部屋主を試み、既に部屋があればゲストとして入る */
+function attemptEnter(attempt){
+  var claimPeer = new Peer(ROOM_ID);
+  peer = claimPeer;
   var settled = false;
   var timer = setTimeout(function(){
-    failJoin("時間内に接続できなかったよ。コードとネット接続を確認して、もう一度試してね。");
+    if(settled) return;
+    settled = true;
+    failEnter("時間内に接続できなかったよ。ネット接続を確認して、もう一度入室してね。");
   }, 15000);
-  function failJoin(msg){
+  claimPeer.on("connection", function(conn){ hostHandleConnection(conn); });
+  claimPeer.on("open", function(id){
     if(settled) return;
     settled = true;
     clearTimeout(timer);
-    joining = false;
-    $("joinBtn").disabled = false;
-    $("joinBtn").textContent = "部屋に入る";
-    try{ myPeer.destroy(); }catch(e){}
-    if(peer===myPeer) peer = null;
-    showErr("joinErr", msg);
-  }
-  myPeer.on("open", function(id){
+    becomeHost(claimPeer, id);
+  });
+  claimPeer.on("disconnected", function(){
+    if(peer===claimPeer && !leaving){ try{ claimPeer.reconnect(); }catch(e){} }
+  });
+  claimPeer.on("error", function(err){
+    if(settled){
+      if(isHost && peer===claimPeer) showGlobalErr("接続で問題が起きたよ（"+err.type+"）。");
+      return;
+    }
+    settled = true;
+    clearTimeout(timer);
+    if(err.type==="unavailable-id"){
+      /* 既に部屋がある → ゲストとして自動参加 */
+      try{ claimPeer.destroy(); }catch(e){}
+      if(peer===claimPeer) peer = null;
+      joinAsGuest(attempt);
+    }else{
+      failEnter("接続できなかったよ（"+err.type+"）。もう一度入室してね。");
+    }
+  });
+}
+function becomeHost(hostPeer, id){
+  peer = hostPeer;
+  isHost = true;
+  myId = id;
+  leaving = false;
+  engine = WL.createEngine();
+  clientRegistry = {};
+  clientRegistry[getClientId()] = id;
+  lastSeen = {};
+  S = engine.init(id, myName, getClientId());
+  entering = false;
+  setEnterBusy(false);
+  startSweep();
+  render();
+}
+function joinAsGuest(attempt){
+  var guestPeer = new Peer();
+  peer = guestPeer;
+  var settled = false, welcomed = false;
+  var timer = setTimeout(function(){
+    if(settled) return;
+    settled = true;
+    failEnter("時間内に接続できなかったよ。ネット接続を確認して、もう一度入室してね。");
+  }, 15000);
+  guestPeer.on("open", function(id){
     myId = id;
-    hostConn = myPeer.connect(PREFIX+code, {reliable:true});
+    hostConn = guestPeer.connect(ROOM_ID, {reliable:true});
     hostConn.on("open", function(){
-      hostConn.send({type:"join", name:myName});
+      hostConn.send({type:"join", name:myName, clientId:getClientId()});
     });
     hostConn.on("data", function(d){
       if(!d) return;
       if(d.type==="welcome"){
-        settled = true; clearTimeout(timer);
-        joining = false;
-        $("joinBtn").disabled = false;
-        $("joinBtn").textContent = "部屋に入る";
-        isHost = false; roomCode = d.code;
-      } else if(d.type==="state"){
+        welcomed = true; settled = true;
+        clearTimeout(timer);
+        entering = false;
+        isHost = false;
+        leaving = false;
+        setEnterBusy(false);
+      }else if(d.type==="state"){
         S = d.state;
         if(S.psychicId!==myId) mySecret = null;
         render();
-      } else if(d.type==="secret"){
+      }else if(d.type==="secret"){
         mySecret = d.data; selectedCard = 0;
         render();
-      } else if(d.type==="error"){
+      }else if(d.type==="rejected"){
+        if(!welcomed){ settled = true; clearTimeout(timer); failEnter(d.msg || "入室できなかったよ。"); }
+      }else if(d.type==="dissolved"){
+        clearTimeout(timer);
+        backHome(d.msg || "部屋が解散したよ。最初の画面に戻ったよ。");
+      }else if(d.type==="ping"){
+        try{ hostConn.send({type:"pong", nonce:d.nonce || null}); }catch(e){}
+      }else if(d.type==="error"){
         showGlobalErr(d.msg);
       }
     });
     hostConn.on("close", function(){
-      if(S) backHome("部屋主との接続が切れたよ。最初に戻ったので、コードを入れ直してね。");
-      else failJoin("接続が切れたよ。もう一度試してね。");
+      if(leaving) return;
+      if(welcomed) backHome("部屋主との接続が切れたよ。部屋は解散したので、もう一度入室してね。");
+      else if(!settled){ settled = true; clearTimeout(timer); failEnter("接続が切れたよ。もう一度入室してね。"); }
     });
     hostConn.on("error", function(){
-      if(!S) failJoin("接続できなかったよ。コードを確認して、もう一度試してね。");
+      if(!welcomed && !settled){
+        settled = true; clearTimeout(timer);
+        failEnter("接続できなかったよ。もう一度入室してね。");
+      }
     });
   });
-  myPeer.on("disconnected", function(){ try{ myPeer.reconnect(); }catch(e){} });
-  myPeer.on("error", function(err){
-    if(S) return;
-    failJoin(err.type==="peer-unavailable"
-      ? "その招待コードの部屋が見つからなかったよ。コードを確認してもう一度試してね。"
-      : "接続できなかったよ（"+err.type+"）。もう一度試してね。");
+  guestPeer.on("disconnected", function(){
+    if(peer===guestPeer && !leaving){ try{ guestPeer.reconnect(); }catch(e){} }
+  });
+  guestPeer.on("error", function(err){
+    if(welcomed || settled) return;
+    settled = true;
+    clearTimeout(timer);
+    if(err.type==="peer-unavailable" && attempt<3){
+      /* 入ろうとした瞬間に部屋が解散した → 自分が新しい部屋主になる */
+      try{ guestPeer.destroy(); }catch(e){}
+      if(peer===guestPeer) peer = null;
+      attemptEnter(attempt+1);
+    }else{
+      failEnter("接続できなかったよ（"+err.type+"）。もう一度入室してね。");
+    }
+  });
+}
+
+/* ---------- ホスト側：参加受付と重複監視 ---------- */
+function hostHandleConnection(conn){
+  conn.on("data", function(d){
+    if(!d || !engine) return;
+    lastSeen[conn.peer] = Date.now();
+    if(d.type==="pong"){
+      if(d.nonce && pendingChallenges[d.nonce]) pendingChallenges[d.nonce]();
+    }else if(d.type==="join"){
+      handleJoin(conn, d);
+    }else if(d.type==="destroy"){
+      try{ conn.send({type:"destroyed"}); }catch(e){}
+      dissolveRoom("部屋が壊されたよ。最初の画面に戻ったよ。",
+                   "部屋が壊されたよ。最初の画面に戻ったよ。");
+    }else if(d.type==="action"){
+      if(conns[conn.peer]===conn) applyEffects(engine.handle(conn.peer, d.action));
+    }
+  });
+  conn.on("close", function(){ hostConnClosed(conn); });
+  conn.on("error", function(){});
+}
+function rejectJoin(conn, msg){
+  try{ conn.send({type:"rejected", msg:msg}); }catch(e){}
+  setTimeout(function(){ try{ conn.close(); }catch(e){} }, 300);
+}
+function handleJoin(conn, d){
+  if(conns[conn.peer]===conn){
+    /* 同じ接続からの二重joinは参加を増やさず、現在状態を送り直すだけ */
+    try{ conn.send({type:"welcome"}); }catch(e){}
+    broadcastState();
+    var sec0 = engine.secretFor(conn.peer);
+    if(sec0) conn.send({type:"secret", data:sec0.data});
+    return;
+  }
+  var name = String(d.name||"ゲスト").trim().slice(0,12) || "ゲスト";
+  var clientId = d.clientId ? String(d.clientId).slice(0,80) : null;
+  if(clientId && clientRegistry[clientId]===myId){
+    rejectJoin(conn, "すでに入室しています（この端末は部屋主として入ってるよ）。このタブは閉じてね。");
+    return;
+  }
+  var existingPeer = clientId ? clientRegistry[clientId] : null;
+  if(existingPeer && existingPeer!==conn.peer && conns[existingPeer] && conns[existingPeer].open){
+    /* 同じ端末が既にいる。本当に生きているか確認してから判定する */
+    var nonce = "n"+Math.random().toString(36).slice(2,12);
+    var done = false;
+    var timer = setTimeout(function(){ finish(false); }, 2500);
+    function finish(alive){
+      if(done) return;
+      done = true;
+      clearTimeout(timer);
+      delete pendingChallenges[nonce];
+      if(!engine || !conn.open) return;
+      if(alive){
+        rejectJoin(conn, "すでに入室しています。同じ端末・同じブラウザからは1人だけ入れるよ。このタブは閉じてね。");
+      }else{
+        /* 前の接続はもういない（タブを閉じた等）→ 追い出して再入室を許可 */
+        evictPeer(existingPeer);
+        checkNameAndAccept(conn, name, clientId);
+      }
+    }
+    pendingChallenges[nonce] = function(){ finish(true); };
+    try{ conns[existingPeer].send({type:"ping", nonce:nonce}); }
+    catch(e){ finish(false); }
+    return;
+  }
+  if(existingPeer && (!conns[existingPeer] || !conns[existingPeer].open)){
+    delete clientRegistry[clientId];
+    if(conns[existingPeer]) evictPeer(existingPeer);
+  }
+  checkNameAndAccept(conn, name, clientId);
+}
+function checkNameAndAccept(conn, name, clientId){
+  var st = engine.state();
+  var revive = clientId && st.players.filter(function(p){
+    return p.clientId===clientId && !p.connected;
+  })[0];
+  if(!revive){
+    var dupName = st.players.filter(function(p){
+      return p.connected && normalizeName(p.name)===normalizeName(name);
+    })[0];
+    if(dupName){
+      rejectJoin(conn, "同じ名前の人がすでに入室しています。名前を変えるか、少し待ってから入ってね。");
+      return;
+    }
+    var count = st.players.filter(function(p){ return p.connected; }).length;
+    if(count>=MAX_PLAYERS){
+      rejectJoin(conn, "部屋がいっぱいだよ（最大"+MAX_PLAYERS+"人）。");
+      return;
+    }
+  }
+  acceptJoin(conn, name, clientId);
+}
+function acceptJoin(conn, name, clientId){
+  if(!conn.open) return;
+  conns[conn.peer] = conn;
+  if(clientId) clientRegistry[clientId] = conn.peer;
+  lastSeen[conn.peer] = Date.now();
+  engine.addPlayer(conn.peer, name, clientId);
+  try{ conn.send({type:"welcome"}); }catch(e){}
+  broadcastState();
+  var sec = engine.secretFor(conn.peer);
+  if(sec) conn.send({type:"secret", data:sec.data});
+  S = engine.state();
+  render();
+}
+function evictPeer(peerId){
+  var conn = conns[peerId];
+  delete conns[peerId];
+  delete lastSeen[peerId];
+  Object.keys(clientRegistry).forEach(function(cid){
+    if(clientRegistry[cid]===peerId) delete clientRegistry[cid];
+  });
+  if(conn){ try{ conn.close(); }catch(e){} }
+  if(engine) engine.removePlayer(peerId);
+}
+function hostConnClosed(conn){
+  if(conns[conn.peer]!==conn) return;
+  delete conns[conn.peer];
+  delete lastSeen[conn.peer];
+  Object.keys(clientRegistry).forEach(function(cid){
+    if(clientRegistry[cid]===conn.peer) delete clientRegistry[cid];
+  });
+  if(engine){
+    engine.removePlayer(conn.peer);
+    broadcastState();
+    S = engine.state();
+    render();
+  }
+}
+/* 監視：定期pingに応答しない接続は切断扱いにして席とclientIdを解放する */
+function startSweep(){
+  if(sweepTimer) clearInterval(sweepTimer);
+  sweepTimer = setInterval(function(){
+    if(!isHost || !engine) return;
+    var now = Date.now(), changed = false;
+    Object.keys(conns).forEach(function(peerId){
+      var conn = conns[peerId];
+      if(!conn || !conn.open){
+        hostConnClosed(conn);
+        changed = true;
+      }else if(now - (lastSeen[peerId]||0) > 45000){
+        evictPeer(peerId);
+        changed = true;
+      }else{
+        try{ conn.send({type:"ping"}); }catch(e){}
+      }
+    });
+    if(changed && engine){
+      broadcastState();
+      S = engine.state();
+      render();
+    }
+  }, 8000);
+}
+
+/* ---------- 部屋を壊す（最初の画面から） ---------- */
+function showDestroyMsg(msg, isErr){
+  var e = $("destroyMsg");
+  e.textContent = msg || "";
+  e.className = (isErr ? "err" : "info") + (msg ? " show" : "");
+}
+$("destroyBtn").addEventListener("click", function(){
+  if(destroying || entering || S) return;
+  showDestroyMsg("");
+  $("destroyConfirm").classList.remove("hidden");
+});
+$("destroyNoBtn").addEventListener("click", function(){
+  $("destroyConfirm").classList.add("hidden");
+});
+$("destroyYesBtn").addEventListener("click", function(){
+  $("destroyConfirm").classList.add("hidden");
+  if(destroying || entering || S) return;
+  if(!peerReady("enterErr")) return;
+  destroying = true;
+  $("destroyBtn").disabled = true;
+  $("enterBtn").disabled = true;
+  $("destroyBtn").textContent = "部屋を壊してる…";
+  showDestroyMsg("");
+  var dPeer = new Peer();
+  var settled = false, sent = false;
+  var timer = setTimeout(function(){
+    finish(sent ? "部屋を壊せなかったかも。もう一度試してね。"
+                : "部屋が見つからなかったよ。もう一度試してね。", true);
+  }, 9000);
+  function finish(msg, isErr){
+    if(settled) return;
+    settled = true;
+    clearTimeout(timer);
+    destroying = false;
+    $("destroyBtn").disabled = false;
+    $("enterBtn").disabled = false;
+    $("destroyBtn").textContent = "部屋を壊す";
+    try{ dPeer.destroy(); }catch(e){}
+    showDestroyMsg(msg, isErr);
+  }
+  dPeer.on("open", function(){
+    var conn = dPeer.connect(ROOM_ID, {reliable:true});
+    conn.on("open", function(){
+      sent = true;
+      conn.send({type:"destroy"});
+    });
+    conn.on("data", function(d){
+      if(d && (d.type==="destroyed" || d.type==="dissolved"))
+        finish("部屋を壊したよ。次に入った人が新しい部屋主になるよ。", false);
+    });
+    conn.on("close", function(){
+      if(sent) finish("部屋を壊したよ。次に入った人が新しい部屋主になるよ。", false);
+    });
+    conn.on("error", function(){});
+  });
+  dPeer.on("error", function(err){
+    if(err.type==="peer-unavailable") finish("部屋はありません。", false);
+    else finish("部屋を確認できなかったよ（"+err.type+"）。もう一度試してね。", true);
   });
 });
 
+/* タブを閉じたら部屋主は解散を通知し、ゲストは接続を閉じる */
+var unloaded = false;
+function onUnload(){
+  if(unloaded) return;
+  unloaded = true;
+  if(isHost && peer){
+    Object.keys(conns).forEach(function(id){
+      if(conns[id] && conns[id].open){
+        try{ conns[id].send({type:"dissolved", msg:"部屋主が退出したので部屋は解散したよ。"}); }catch(e){}
+      }
+    });
+    try{ peer.destroy(); }catch(e){}
+  }else if(hostConn){
+    try{ hostConn.close(); }catch(e){}
+    if(peer){ try{ peer.destroy(); }catch(e){} }
+  }
+}
+window.addEventListener("beforeunload", onUnload);
+window.addEventListener("pagehide", onUnload);
+window.addEventListener("pageshow", function(e){
+  if(e && e.persisted && S) backHome("接続が切れたので最初の画面に戻ったよ。もう一度入室してね。");
+});
 /* ---------- ホストのエラー通知をゲストへ ---------- */
 var origApply = applyEffects;
 applyEffects = function(fx){
@@ -1027,9 +1358,14 @@ function render(){
   renderGame();
 }
 
+function leaveLabel(){
+  if(!isHost) return "部屋を出る";
+  return confirmArmed.leaveHost ? "本当に解散する？もう一度押してね" : "部屋を解散して出る（全員トップへ）";
+}
 function renderLobby(){
-  $("lobbyCode").textContent = S.code;
-  $("lobbyCount").textContent = "いま "+S.players.length+" 人。コードを友達に伝えてね。";
+  var hostP = S.players.filter(function(p){return p.host;})[0];
+  $("lobbyCount").textContent = "いま "+S.players.length+" 人。部屋主は "+(hostP?hostP.name:"？")+" さん。";
+  $("leaveLobbyBtn").textContent = leaveLabel();
   $("modeVersus").className = S.mode==="versus" ? "on" : "";
   $("modeCoop").className = S.mode==="coop" ? "on" : "";
   $("modeVersus").disabled = !isHost;
@@ -1188,7 +1524,7 @@ function renderGame(){
       else if(r.sudden && !r.gameOver) detail += "<br><b>サドンデス残り"+r.suddenLeft+"ラウンド</b>";
       else if(r.sudden && r.gameOver) detail += r.draw
         ? "<br><b>サドンデス終了、同点で引き分け！</b>" : "<br><b>サドンデス終了！</b>";
-      if(r.catchUp && S.phase==="reveal") detail += "<br><b>追いつきルールで、もう1ターン！</b>";
+      if(r.catchUp && S.phase==="reveal") detail += "<br><b>追いつきルール！攻守は交代せず、"+WL.TEAM_NAMES[r.turnTeam]+" がもう1ターン（親番だけ次の人に交代）</b>";
     } else {
       detail += "<span class='plus'>+"+r.pts+"点</span>（合計 "+S.coopScore+"点）";
       if(r.bonus) detail += "<br><b>中央命中でカード1枚追加！</b>";
@@ -1197,6 +1533,7 @@ function renderGame(){
       : r.gameOver ? "最終結果を見る"
       : r.suddenStart ? "サドンデスへ（残り2ラウンド）"
       : r.sudden ? "サドンデス最後のラウンドへ"
+      : r.catchUp ? "追いつきターンへ（親番交代）"
       : "次のラウンドへ";
     rb.innerHTML = '<div class="result">'+
       '<div class="verdict" style="color:'+color+'">'+esc(verdict)+"</div>"+
@@ -1240,24 +1577,10 @@ function renderGame(){
 
   $("memberLine").innerHTML = memberLineHtml();
   $("hostTools").classList.toggle("hidden", !isHost || S.phase==="gameover");
+  $("leaveGameBtn").textContent = leaveLabel();
 }
 
 /* ---------- ボタン類 ---------- */
-function switchTab(join){
-  $("tabJoin").setAttribute("aria-selected", join?"true":"false");
-  $("tabCreate").setAttribute("aria-selected", join?"false":"true");
-  $("joinPane").classList.toggle("hidden", !join);
-  $("createPane").classList.toggle("hidden", join);
-}
-$("tabJoin").addEventListener("click", function(){ switchTab(true); });
-$("tabCreate").addEventListener("click", function(){ switchTab(false); });
-$("copyBtn").addEventListener("click", function(){
-  var code = S ? S.code : roomCode;
-  function done(){ $("copyBtn").textContent="コピーしたよ"; setTimeout(function(){$("copyBtn").textContent="コードをコピー";},1500); }
-  if(navigator.clipboard && navigator.clipboard.writeText)
-    navigator.clipboard.writeText(code).then(done, function(){ showGlobalErr("コピーできなかった。コードは "+code+" だよ。"); });
-  else showGlobalErr("コードは "+code+" だよ。");
-});
 $("modeVersus").addEventListener("click", function(){ sendAction({kind:"mode",mode:"versus"}); });
 $("modeCoop").addEventListener("click", function(){ sendAction({kind:"mode",mode:"coop"}); });
 $("toTeamA").addEventListener("click", function(){ sendAction({kind:"team",team:0}); });
@@ -1271,8 +1594,18 @@ $("startBtn").addEventListener("click", function(){
     applyEffects(fx);
   }
 });
-$("leaveLobbyBtn").addEventListener("click", function(){ backHome(""); });
-$("leaveGameBtn").addEventListener("click", function(){ backHome(""); });
+function onLeaveClick(){
+  if(isHost && !confirmArmed.leaveHost){
+    confirmArmed.leaveHost = true;
+    render();
+    setTimeout(function(){ confirmArmed.leaveHost = false; if(S) render(); }, 3000);
+    return;
+  }
+  confirmArmed.leaveHost = false;
+  leaveRoom();
+}
+$("leaveLobbyBtn").addEventListener("click", onLeaveClick);
+$("leaveGameBtn").addEventListener("click", onLeaveClick);
 $("redrawBtn").addEventListener("click", function(){ sendAction({kind:"redraw"}); });
 $("clueBtn").addEventListener("click", function(){
   var text = $("clueInput").value.trim();
@@ -1306,7 +1639,6 @@ function sendChat(){
 }
 $("chatSendBtn").addEventListener("click", sendChat);
 $("chatInput").addEventListener("keydown", function(e){ if(e.key==="Enter") sendChat(); });
-$("joinCode").addEventListener("keydown", function(e){ if(e.key==="Enter") $("joinBtn").click(); });
 
 /* ---------- ひとり練習 ---------- */
 var prac = { order:[], idx:0, score:0, count:0, needle:50, locked:false };
